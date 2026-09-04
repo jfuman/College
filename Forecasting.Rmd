@@ -1,0 +1,111 @@
+---
+title: "Forecasting"
+output: html_notebook
+---
+```{r}
+install.packages("forecast")
+library(forecast)
+```
+
+```{r}
+Chevron_ts <- ts(log(Chevron$Close), frequency=250)
+c <- length(Chevron_ts)
+train_end <- round(0.8*c)
+Chevron_train <- Chevron_ts[1:train_end]
+Chevron_test <- Chevron_ts[(train_end+1):c]
+
+SP500$Close <- as.numeric(gsub(",", "", SP500$Close))
+Chevron_log <- log(Chevron$Close)
+SP_log <- log(SP500$Close)
+
+Chevron_train <- Chevron_log[1:train_end]
+Chevron_test  <- Chevron_log[(train_end+1):c]
+SP_train <- SP_log[1:train_end]
+SP_test  <- SP_log[(train_end+1):c]
+Chevron_arimax <- auto.arima(Chevron_train, xreg = SP_train)
+
+fc_Chevron <- forecast(Chevron_arimax, xreg = SP_test, h = 42)
+plot(fc_Chevron)
+```
+
+```{r}
+DJIA_ts <- ts(DJIA$Close, frequency=250)
+d <- length(DJIA_ts)
+tariffDJIA <- ifelse(DJIA$Date >= "7-Apr-25", 1, 0)
+
+DJIAtrain_end <- round(0.8*d)
+DJIA_train <- DJIA_ts[1:DJIAtrain_end]
+DJIA_test <- DJIA_ts[(DJIAtrain_end+1):d]
+DJIA_arima <- auto.arima(DJIA_train, xreg=tariffDJIA[1:DJIAtrain_end])
+fc_DJIA <- forecast(DJIA_arima, h=42, xreg = tariffDJIA)
+plot(fc_DJIA)
+
+```
+
+```{r}
+NVIDIA_ts <- ts((NVIDIA$Close), frequency=250)
+n <- length(NVIDIA_ts)
+NVIDIAtrain_end <- round(0.8*n)
+NVIDIA_train <- NVIDIA_ts[1:NVIDIAtrain_end]
+NVIDIA_test <- NVIDIA_ts[(NVIDIAtrain_end+1):n]
+NVIDIA_arima <- auto.arima(NVIDIA_train, xreg = SP_train)
+fc_NVIDIA <- forecast(NVIDIA_arima, h=42, xreg = SP_test)
+plot(fc_NVIDIA)
+
+```
+
+```{r}
+Tesla_ts <- ts((Tesla$Close), frequency=250)
+t <- length(Tesla_ts)
+Teslatrain_end <- round(0.8*t)
+Tesla_train <- Tesla_ts[1:Teslatrain_end]
+Tesla_test <- Tesla_ts[(Teslatrain_end+1):t]
+Tesla_arima <- auto.arima(Tesla_train, xreg = SP_train)
+fc_Tesla <- forecast(Tesla_arima, h=42, xreg = SP_test)
+plot(fc_Tesla)
+
+```
+
+```{r}
+SP_ts <- ts(SP500$Close, frequency=250)
+s <- length(SP_ts)
+tariffSP <- ifelse(SP500$Date >= "7-Apr-25", 1, 0)
+
+SPtrain_end <- round(0.8*s)
+SP_train <- SP_ts[1:SPtrain_end]
+SP_test <- SP_ts[(SPtrain_end+1):s]
+SP_arima <- auto.arima(SP_train, xreg=tariffSP[1:SPtrain_end])
+fc_SP <- forecast(SP_arima, h=42, xreg = tariffSP)
+plot(fc_SP)
+```
+Chevron deviation
+```{r}
+ChevronDev <- Chevron_test - fc_Chevron$mean
+plot(ChevronDev, type="l")
+abline(h=0)
+```
+DJIA Deviation
+```{r}
+DJIADev <- DJIA_test - fc_DJIA$mean
+plot(DJIADev, type="l")
+abline(h=0)
+```
+NVIDIA Deviation:
+```{r}
+NVIDIADev <- NVIDIA_test - fc_NVIDIA$mean
+plot(NVIDIADev, type="l")
+abline(h=0)
+```
+Tesla Deviation
+```{r}
+TeslaDev <- Tesla_test - fc_Tesla$mean
+plot(TeslaDev, type="l")
+abline(h=0)
+```
+SP500 deviation
+```{r}
+SPDev <- SP_test - fc_SP$mean
+plot(SPDev, type="l")
+abline(h=0)
+```
+The prediction and actual value of S&P500 and Tesla varied in a high extent, indicating their sensitivity to policy changes on international trade. Meanwhile the predicted value of the closing price for DJIA, NVIDIA, and Chevron did not appear to deviate from the actual value by too much
